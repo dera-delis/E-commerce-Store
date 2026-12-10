@@ -79,23 +79,17 @@ async def lifespan(app: FastAPI):
     print(f"📦 Python version: {sys.version}", flush=True)
     print(f"🌐 PORT environment variable: {os.getenv('PORT', 'not set')}", flush=True)
     
-    # CRITICAL: Yield immediately - server MUST be ready NOW
+    # Initialize database on startup (non-fatal if DB isn't reachable yet)
+    if init_db and os.getenv("DATABASE_URL"):
+        try:
+            print("📊 Initializing database...", flush=True)
+            init_db()
+        except Exception as e:
+            print(f"⚠️ Warning: Database initialization failed: {e}", flush=True)
+
     print("✅ Application startup complete - server is ready!", flush=True)
     yield
-    
-    # Initialize database in background AFTER server is ready
-    if init_db:
-        def init_db_background():
-            try:
-                print("📊 Initializing database in background...", flush=True)
-                init_db()
-            except Exception as e:
-                print(f"⚠️ Warning: Database initialization failed: {e}", flush=True)
-        
-        import threading
-        db_thread = threading.Thread(target=init_db_background, daemon=True)
-        db_thread.start()
-    
+
     # Shutdown
     print("🛑 Shutting down E-commerce Store Backend...", flush=True)
 
@@ -202,7 +196,8 @@ async def serve_upload_from_gcs(filename: str):
         GCS_BUCKET_NAME = os.getenv("GCS_BUCKET_NAME", "")
         if not GCS_BUCKET_NAME:
             # If GCS not configured, try local filesystem fallback
-            file_path = os.path.join("uploads", filename)
+            upload_dir = "/tmp/uploads" if os.getenv("VERCEL") else "uploads"
+            file_path = os.path.join(upload_dir, filename)
             if os.path.exists(file_path):
                 from fastapi.responses import FileResponse
                 return FileResponse(file_path)

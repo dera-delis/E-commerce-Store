@@ -199,13 +199,13 @@ const Header = () => {
                       My Orders
                     </Link>
                     {user.role === 'admin' && (
-                      <Link
-                        to="/admin"
+                      <a
+                        href="/admin"
                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                         onClick={() => setIsAccountOpen(false)}
                       >
                         Admin Dashboard
-                      </Link>
+                      </a>
                     )}
                     <hr className="my-2" />
                     <button
@@ -311,13 +311,13 @@ const Header = () => {
                 My Orders
               </Link>
               {user?.role === 'admin' && (
-                <Link
-                  to="/admin"
+                <a
+                  href="/admin"
                   className="block px-4 py-2 text-gray-700 hover:bg-gray-50 rounded-lg"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   Admin Dashboard
-                </Link>
+                </a>
               )}
             </div>
           </div>

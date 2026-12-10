@@ -1,18 +1,10 @@
 import axios from 'axios';
 
-// Dynamic base URL: use environment variable or fallback to localhost
-const isBrowser = typeof window !== 'undefined';
-const isLocal = isBrowser && (
-  window.location.hostname === 'localhost' ||
-  window.location.hostname === '127.0.0.1'
-);
-
-// Use REACT_APP_API_URL from environment, or fallback to localhost for dev
-// Production: Cloud Run backend URL
-const baseURL = isLocal
-  ? 'http://localhost:8000'
-  : (process.env.REACT_APP_API_URL || 'https://ecommerce-backend-192614808954.us-central1.run.app');
-console.log('🌐 API Base URL:', baseURL);
+// Base URL: empty string = same origin, so /api/v1/... goes through the Vercel
+// rewrite to the backend service. Local dev uses the "proxy" in package.json.
+// Only set REACT_APP_API_URL if the API lives on a different domain.
+const baseURL = process.env.REACT_APP_API_URL || '';
+console.log('🌐 API Base URL:', baseURL || '(same origin)');
 
 // Create axios instance with HTTPS
 const api = axios.create({

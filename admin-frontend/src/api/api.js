@@ -1,9 +1,10 @@
 import axios from 'axios';
 
 // Create axios instance for admin
-// Production: Cloud Run backend URL
+// Empty base URL = same origin (Vercel rewrites /api/* to the backend).
+// Local dev uses the "proxy" in package.json.
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:8000' : 'https://ecommerce-backend-192614808954.us-central1.run.app'),
+  baseURL: process.env.REACT_APP_API_URL || '',
   timeout: 60000, // 60 seconds - needed for image normalization with many products
   headers: {
     'Content-Type': 'application/json',
@@ -35,7 +36,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       // Token expired or invalid
       localStorage.removeItem('admin_token');
-      window.location.href = '/login';
+      // PUBLIC_URL is "/admin" in production, empty in local dev
+      window.location.href = `${process.env.PUBLIC_URL}/login`;
     }
     return Promise.reject(error);
   }
