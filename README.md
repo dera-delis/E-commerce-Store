@@ -7,7 +7,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.3-blue?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/Status-Live%20Production-brightgreen)](https://e-commerce-store-one-rose.vercel.app)
-[![Deployment](https://img.shields.io/badge/Deployment-Google%20Cloud%20Run-blue)](https://cloud.google.com/run)
+[![Deployment](https://img.shields.io/badge/Deployment-Vercel-black?logo=vercel)](https://vercel.com)
 
 A modern, full-stack e-commerce application built with **React**, **FastAPI**, and **PostgreSQL**, featuring a complete admin panel and real-time data synchronization.
 
@@ -130,9 +130,9 @@ A modern, full-stack e-commerce application built with **React**, **FastAPI**, a
 | **Database Tables** | 5 |
 | **Docker Containers** | 4 |
 | **Deployment Status** | ✅ Live Production |
-| **Frontend Deployments** | 2 (Customer + Admin on Cloud Run) |
-| **Backend Services** | 1 (API on Cloud Run + Cloud SQL) |
-| **Storage** | Google Cloud Storage for images |
+| **Frontend Deployments** | 2 (Customer + Admin, served from one Vercel project) |
+| **Backend Services** | 1 (FastAPI on Vercel + Neon PostgreSQL) |
+| **Storage** | Product image URLs; uploads stored locally (ephemeral on Vercel) |
 | **Build Time** | < 2 minutes |
 | **Response Time** | < 200ms |
 | **Uptime** | 99.9%+ |
@@ -183,10 +183,9 @@ graph TB
 ### **DevOps & Infrastructure**
 - **Docker** - Containerization
 - **Docker Compose** - Multi-container orchestration
-- **Google Cloud Run** - Serverless container platform with managed HTTP routing
-- **Google Cloud Storage** - Persistent image storage
-- **Cloud SQL (PostgreSQL)** - Managed database service
-- **Cloud Build** - CI/CD pipeline
+- **Vercel** - Hosts the customer frontend, admin panel, and FastAPI backend as one project (Vercel Services), with automatic deploys on push
+- **Neon (PostgreSQL)** - Managed serverless PostgreSQL database
+- **Local file storage** - Image uploads (ephemeral on Vercel; product images use external URLs)
 
 ## ✨ **Key Features**
 
@@ -221,13 +220,13 @@ graph TB
 ### **Technical Features**
 - 🚀 **API Versioning** - `/api/v1/` endpoint structure
 - 🔒 **JWT Authentication** - Secure token-based auth
-- 💾 **Data Persistence** - Cloud SQL (PostgreSQL) with proper relationships
-- 🖼️ **Image Upload** - Google Cloud Storage for persistent file storage
+- 💾 **Data Persistence** - PostgreSQL (Neon) with proper relationships
+- 🖼️ **Image Upload** - Local file storage for uploads (product images use external URLs)
 - 🔄 **CORS Support** - Cross-origin resource sharing
 - 📝 **API Documentation** - Auto-generated Swagger UI
 - 🐳 **Dockerized** - Containerized with Docker
-- ☁️ **Cloud Native** - Deployed on Google Cloud Run
-- 🔄 **CI/CD** - Automated deployments with Cloud Build
+- ☁️ **Serverless Ready** - Deployed on Vercel
+- 🔄 **CI/CD** - Automatic deployments from GitHub via Vercel
 
 ## 🚀 **Quick Start**
 
@@ -353,7 +352,7 @@ CREATE TABLE order_items (
 - `PUT /api/v1/admin/orders/{id}` - Update order
 
 ### **File Upload**
-- `POST /api/v1/upload/image` - Upload product images to Google Cloud Storage
+- `POST /api/v1/upload/image` - Upload product images (stored on local disk; not persistent on Vercel)
 
 ### **Favorites**
 - `GET /api/v1/favorites` - Get user's favorite products
@@ -383,7 +382,7 @@ CREATE TABLE order_items (
 | **Code Splitting** | Lazy loading | 40% faster load |
 | **CDN Ready** | Static assets | Global delivery |
 | **Bundle Optimization** | Tree shaking | 30% smaller |
-| **Connection Pooling** | Cloud SQL optimization | Reduced latency |
+| **Connection Pooling** | SQLAlchemy pool with pre-ping | Reduced latency |
 
 ## 🧪 **Testing**
 
@@ -417,57 +416,51 @@ curl http://localhost:8000/api/v1/products
 
 ### **✅ Production Deployment Status**
 
-**🌐 Live Application:**
-- **Backend API**: Deployed on [Google Cloud Run](https://cloud.google.com/run) with Cloud SQL (PostgreSQL)
-- **Customer Frontend**: Deployed on [Google Cloud Run](https://cloud.google.com/run) with automatic CI/CD
-- **Admin Frontend**: Deployed on [Google Cloud Run](https://cloud.google.com/run) with automatic CI/CD
+**🌐 Live Application (one Vercel project, one URL):**
+- **Customer Store**: https://e-commerce-store-one-rose.vercel.app
+- **Admin Panel**: https://e-commerce-store-one-rose.vercel.app/admin
+- **Backend API**: https://e-commerce-store-one-rose.vercel.app/api/v1 (Swagger docs at `/docs`, health check at `/health`)
 
 **🔧 Infrastructure:**
-- **Database**: Cloud SQL (PostgreSQL 15) with connection pooling
-- **Storage**: Google Cloud Storage for persistent image uploads
-- **CI/CD**: Cloud Build with automated deployments
+- **Hosting**: Vercel Services (`vercel.json`) deploying the customer frontend, admin panel, and FastAPI backend
+- **Database**: Neon PostgreSQL with SQLAlchemy connection pooling and pre-ping
+- **Storage**: Image uploads are stored on local disk, which is ephemeral on Vercel
+- **CI/CD**: Vercel builds and deploys automatically on push to `main`
 - **SSL**: Automatic HTTPS certificates
-- **Monitoring**: Cloud Logging and real-time health checks
-- **Scaling**: Auto-scaling from 0 to 10 instances based on traffic
+- **Monitoring**: Vercel deployment and function logs, plus the `/health` endpoint
+- **Scaling**: Serverless, scales with traffic
 
 ### **🏗️ Deployment Architecture**
 
 ```mermaid
 graph TB
-    subgraph "Google Cloud Platform"
-        A[Customer Frontend<br/>Cloud Run]
-        B[Admin Frontend<br/>Cloud Run]
-        C[Backend API<br/>Cloud Run]
-        D[Cloud SQL<br/>PostgreSQL]
-        E[Cloud Storage<br/>Image Uploads]
-        F[Cloud Build<br/>CI/CD]
+    subgraph "Vercel (one project)"
+        A[Customer Frontend<br/>/]
+        B[Admin Frontend<br/>/admin]
+        C[FastAPI Backend<br/>/api]
+    end
+    subgraph "External"
+        D[Neon PostgreSQL]
     end
     
     A --> C
     B --> C
     C --> D
-    C --> E
-    F --> A
-    F --> B
-    F --> C
 ```
 
 ### **🔧 Environment Variables (Production)**
 
-**Backend (Cloud Run):**
+**Backend (Vercel project environment variables):**
 ```env
-DATABASE_URL=postgresql://user:password@/ecommerce?host=/cloudsql/instance
-JWT_SECRET_KEY=production-secret-key
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+JWT_SECRET_KEY=<long-random-secret>
 JWT_ALGORITHM=HS256
 JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
-GCS_BUCKET_NAME=ecommerce-store-product-images
+ENVIRONMENT=production
 CORS_ORIGINS=https://e-commerce-store-one-rose.vercel.app
 ```
 
-**Frontend (Cloud Run):**
-```env
-REACT_APP_API_URL=https://e-commerce-store-one-rose.vercel.app
-```
+**Frontend:** The customer and admin apps call the API on the same origin, so `REACT_APP_API_URL` can be left empty.
 
 ### **🚀 Local Development Setup**
 
