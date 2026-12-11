@@ -36,7 +36,7 @@ const OrderModal = ({ isOpen, onClose, order, onUpdate }) => {
       onClose();
     } catch (error) {
       console.error('Error updating order:', error);
-      setError('Failed to update order. Please try again.');
+      setError(error.message || 'Failed to update order. Please try again.');
     } finally {
       setLoading(false);
     }

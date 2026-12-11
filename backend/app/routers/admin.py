@@ -301,18 +301,20 @@ async def update_order(
         
         # Update order fields
         update_data = order_update.dict(exclude_unset=True)
-        if "status" in update_data:
+        if "status" in update_data and update_data["status"]:
             order.status = update_data["status"]
-        if "notes" in update_data:
-            # Store notes in shipping_address field for now (could add notes field to model later)
-            order.shipping_address = update_data["notes"]
+        if "notes" in update_data and update_data["notes"]:
+            # Preserve existing shipping_address JSON and store notes inside it
+            addr = dict(order.shipping_address) if isinstance(order.shipping_address, dict) else {}
+            addr["notes"] = update_data["notes"]
+            order.shipping_address = addr
         
         order.updated_at = datetime.now()
         
         db.commit()
         db.refresh(order)
         
-        return {"message": "Order updated successfully"}
+        return {"message": "Order updated successfully", "status": order.status}
     except HTTPException:
         raise
     except Exception as e:
@@ -325,18 +327,32 @@ async def update_order(
 @router.get("/orders/{order_id}")
 async def get_admin_order(
     order_id: str,
-    current_user_id: str = Depends(verify_token)
+    current_user_id: str = Depends(verify_token),
+    db: Session = Depends(get_db)
 ):
     """Get specific order details for admin"""
-    if not check_admin_role(current_user_id):
+    if not check_admin_role(current_user_id, db):
         raise HTTPException(status_code=403, detail="Admin access required")
     
     try:
-        order = next((o for o in admin_orders if o["id"] == order_id), None)
+        order = db.query(OrderModel).filter(OrderModel.id == order_id).first()
         if not order:
             raise HTTPException(status_code=404, detail="Order not found")
         
-        return order
+        return {
+            "id": order.id,
+            "user_id": order.user_id,
+            "status": order.status,
+            "subtotal": order.subtotal,
+            "tax": order.tax,
+            "shipping": order.shipping,
+            "total": order.total,
+            "shipping_address": order.shipping_address,
+            "created_at": order.created_at.isoformat() if order.created_at else None,
+            "updated_at": order.updated_at.isoformat() if order.updated_at else None,
+        }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
