@@ -6,7 +6,7 @@
 [![Docker](https://img.shields.io/badge/Docker-24.0-blue?logo=docker&logoColor=white)](https://docker.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.3-blue?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Status](https://img.shields.io/badge/Status-Live%20Production-brightgreen)](https://ecommerce-frontend-192614808954.us-central1.run.app)
+[![Status](https://img.shields.io/badge/Status-Live%20Production-brightgreen)](https://e-commerce-store-one-rose.vercel.app)
 [![Deployment](https://img.shields.io/badge/Deployment-Google%20Cloud%20Run-blue)](https://cloud.google.com/run)
 
 A modern, full-stack e-commerce application built with **React**, **FastAPI**, and **PostgreSQL**, featuring a complete admin panel and real-time data synchronization.
@@ -35,13 +35,13 @@ A modern, full-stack e-commerce application built with **React**, **FastAPI**, a
 
 <div align="center">
 
-[![🛒 Customer Frontend](https://img.shields.io/badge/🛒_Customer_Frontend-Live_App-brightgreen?style=for-the-badge&logo=react&logoColor=white)](https://ecommerce-frontend-192614808954.us-central1.run.app)
+[![🛒 Customer Frontend](https://img.shields.io/badge/🛒_Customer_Frontend-Live_App-brightgreen?style=for-the-badge&logo=react&logoColor=white)](https://e-commerce-store-one-rose.vercel.app)
 
-[![👨‍💼 Admin Panel](https://img.shields.io/badge/👨‍💼_Admin_Panel-Management_Dashboard-blue?style=for-the-badge&logo=react&logoColor=white)](https://ecommerce-admin-frontend-192614808954.us-central1.run.app)
+[![👨‍💼 Admin Panel](https://img.shields.io/badge/👨‍💼_Admin_Panel-Management_Dashboard-blue?style=for-the-badge&logo=react&logoColor=white)](https://e-commerce-store-one-rose.vercel.app/admin)
 
-[![🔧 API Documentation](https://img.shields.io/badge/🔧_API_Documentation-Swagger_UI-green?style=for-the-badge&logo=fastapi&logoColor=white)](https://ecommerce-backend-192614808954.us-central1.run.app/docs)
+[![🔧 API Documentation](https://img.shields.io/badge/🔧_API_Documentation-Swagger_UI-green?style=for-the-badge&logo=fastapi&logoColor=white)](https://e-commerce-store-one-rose.vercel.app/docs)
 
-[![🏥 Health Check](https://img.shields.io/badge/🏥_Health_Check-API_Status-red?style=for-the-badge&logo=health&logoColor=white)](https://ecommerce-backend-192614808954.us-central1.run.app/health)
+[![🏥 Health Check](https://img.shields.io/badge/🏥_Health_Check-API_Status-red?style=for-the-badge&logo=health&logoColor=white)](https://e-commerce-store-one-rose.vercel.app/health)
 
 </div>
 
@@ -461,12 +461,12 @@ JWT_SECRET_KEY=production-secret-key
 JWT_ALGORITHM=HS256
 JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
 GCS_BUCKET_NAME=ecommerce-store-product-images
-CORS_ORIGINS=https://ecommerce-frontend-192614808954.us-central1.run.app,https://ecommerce-admin-frontend-192614808954.us-central1.run.app
+CORS_ORIGINS=https://e-commerce-store-one-rose.vercel.app
 ```
 
 **Frontend (Cloud Run):**
 ```env
-REACT_APP_API_URL=https://ecommerce-backend-192614808954.us-central1.run.app
+REACT_APP_API_URL=https://e-commerce-store-one-rose.vercel.app
 ```
 
 ### **🚀 Local Development Setup**
