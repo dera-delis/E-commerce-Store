@@ -9,7 +9,7 @@
     "admin-frontend": {
       "root": "admin-frontend",
       "framework": "create-react-app",
-      "buildCommand": "CI=false PUBLIC_URL=/admin npm run build"
+      "buildCommand": "CI=false PUBLIC_URL=/admin npm run build && mkdir -p build/admin && cp -r build/static build/admin/"
     },
     "backend": {
       "root": "backend",
@@ -57,15 +57,13 @@
     {
       "source": "/admin",
       "destination": {
-        "service": "admin-frontend",
-        "path": "/"
+        "service": "admin-frontend"
       }
     },
     {
       "source": "/admin/(.*)",
       "destination": {
-        "service": "admin-frontend",
-        "path": "/$1"
+        "service": "admin-frontend"
       }
     },
     {
