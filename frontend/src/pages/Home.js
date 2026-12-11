@@ -35,7 +35,7 @@ const Home = () => {
 
   const heroCategories = [
     { name: 'Electronics', icon: '📱', color: 'bg-blue-500' },
-    { name: 'Fashion', icon: '👕', color: 'bg-pink-500' },
+    { name: 'Clothing', icon: '👕', color: 'bg-pink-500' },
     { name: 'Home & Garden', icon: '🏠', color: 'bg-green-500' },
     { name: 'Sports', icon: '⚽', color: 'bg-orange-500' },
   ];
@@ -43,7 +43,7 @@ const Home = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
       </div>
     );
   }
@@ -51,49 +51,48 @@ const Home = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-primary-600 to-primary-800 text-white py-20">
+      <section className="relative bg-gradient-to-r from-primary-700 to-primary-900 text-white py-12 lg:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
-              <h1 className="text-4xl md:text-6xl font-bold leading-tight">
+          <div className="grid lg:grid-cols-2 gap-10 items-center">
+            <div className="space-y-5">
+              <h1 className="text-4xl md:text-5xl font-bold leading-tight tracking-tight">
                 Discover Amazing
                 <span className="block text-primary-200">Products</span>
               </h1>
-              <p className="text-xl text-primary-100 max-w-lg">
-                Shop the latest trends with our curated collection of high-quality products. 
-                Fast shipping, great prices, and exceptional service.
+              <p className="text-base md:text-lg text-primary-100 max-w-lg leading-relaxed">
+                Shop 200+ curated products across 10 categories. Fast shipping, fair prices, and seamless checkout.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   to="/products"
-                  className="btn-accent text-lg px-8 py-3 inline-flex items-center space-x-2"
+                  className="btn-accent text-sm md:text-base px-6 py-2.5 inline-flex items-center space-x-2"
                 >
                   <span>Shop Now</span>
-                  <ArrowRight size={20} />
+                  <ArrowRight size={18} />
                 </Link>
-                <Link
-                  to="/products"
-                  className="btn-secondary text-lg px-8 py-3 border-white text-white hover:bg-white hover:text-primary-600"
+                <a
+                  href="#categories"
+                  className="inline-flex items-center justify-center text-sm md:text-base font-medium px-6 py-2.5 rounded-lg border border-white/60 text-white hover:bg-white hover:text-primary-700 transition-colors duration-200"
                 >
                   Browse Categories
-                </Link>
+                </a>
               </div>
             </div>
             
             <div className="hidden lg:block">
               <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary-400 to-primary-600 rounded-3xl transform rotate-6"></div>
-                <div className="relative bg-white rounded-3xl p-8 shadow-strong">
-                  <div className="grid grid-cols-2 gap-4">
-                    {heroCategories.map((category, index) => (
-                      <div
+                <div className="absolute inset-0 bg-gradient-to-br from-primary-400/40 to-primary-600/40 rounded-2xl transform rotate-3"></div>
+                <div className="relative bg-white/95 backdrop-blur rounded-2xl p-6 shadow-strong">
+                  <div className="grid grid-cols-2 gap-3.5">
+                    {heroCategories.map((category) => (
+                      <Link
                         key={category.name}
-                        className={`${category.color} rounded-2xl p-6 text-white text-center transform hover:scale-105 transition-transform duration-300`}
-                        style={{ animationDelay: `${index * 100}ms` }}
+                        to={`/products?category=${encodeURIComponent(category.name)}`}
+                        className={`${category.color} rounded-xl p-5 text-white text-center transform hover:scale-[1.03] transition-transform duration-200`}
                       >
-                        <div className="text-4xl mb-2">{category.icon}</div>
-                        <div className="font-semibold">{category.name}</div>
-                      </div>
+                        <div className="text-3xl mb-1.5">{category.icon}</div>
+                        <div className="font-semibold text-sm">{category.name}</div>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -104,18 +103,18 @@ const Home = () => {
       </section>
 
       {/* Categories Section */}
-      <section className="py-16 bg-gray-50">
+      <section id="categories" className="py-10 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
               Shop by Category
             </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              Explore our wide range of products organized by category for easy navigation
+            <p className="text-sm md:text-base text-gray-600 max-w-2xl mx-auto">
+              Explore our full catalog organized by category
             </p>
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
             {categories.map((category) => (
               <Link
                 key={category.id}

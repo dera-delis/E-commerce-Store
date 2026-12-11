@@ -24,7 +24,7 @@ const Products = () => {
   const [sortBy, setSortBy] = useState(searchParams.get('sort_by') || 'name');
   const [sortOrder, setSortOrder] = useState(searchParams.get('sort_order') || 'asc');
 
-  const itemsPerPage = 12;
+  const itemsPerPage = 24;
 
   const loadProducts = useCallback(async () => {
     try {
