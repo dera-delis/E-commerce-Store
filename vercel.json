@@ -62,10 +62,10 @@
       }
     },
     {
-      "source": "/admin/:path*",
+      "source": "/admin/(.*)",
       "destination": {
         "service": "admin-frontend",
-        "path": "/:path*"
+        "path": "/$1"
       }
     },
     {
