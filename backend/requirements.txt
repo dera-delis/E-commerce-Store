@@ -3,6 +3,7 @@ uvicorn[standard]
 mangum
 sqlalchemy
 psycopg2-binary
+psycopg[binary]
 PyJWT
 passlib[bcrypt]
 bcrypt<4.0.0
