@@ -63,23 +63,25 @@ async def create_order(
 ):
     """Create a new order from cart"""
     try:
-        # Import cart functions to get real cart data
-        from app.routers.cart import get_user_cart, carts_db
-        
-        # Get user's real cart data
-        cart_data = get_user_cart(current_user_id)
-        cart_items_data = list(cart_data.get("items", {}).values())
+        from app.models import CartItem as CartItemModel
+
+        # Get user's real cart data from PostgreSQL
+        db_cart_items = (
+            db.query(CartItemModel)
+            .filter(CartItemModel.user_id == current_user_id)
+            .all()
+        )
         
         # Convert cart items to order items
         cart_items = []
-        for item in cart_items_data:
+        for item in db_cart_items:
             order_item = OrderItem(
-                product_id=item["product_id"],
-                name=item["name"],
-                price=item["price"],
-                quantity=item["quantity"],
-                subtotal=item["subtotal"],
-                image_url=item.get("image_url")
+                product_id=item.product_id,
+                name=item.name,
+                price=item.price,
+                quantity=item.quantity,
+                subtotal=item.subtotal,
+                image_url=item.image_url
             )
             cart_items.append(order_item)
         
@@ -128,10 +130,8 @@ async def create_order(
         db.refresh(db_order)
         
         # Clear the user's cart after creating order
-        if current_user_id in carts_db:
-            carts_db[current_user_id]["items"] = {}
-            carts_db[current_user_id]["total_items"] = 0
-            carts_db[current_user_id]["subtotal"] = 0
+        db.query(CartItemModel).filter(CartItemModel.user_id == current_user_id).delete()
+        db.commit()
         
         # Return the order in the expected format
         return Order(

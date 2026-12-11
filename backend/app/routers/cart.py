@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 from app.routers.auth import verify_token
 from app.database import get_db
-from app.models import Product
+from app.models import Product, CartItem as CartItemModel
 from sqlalchemy.orm import Session
 
 router = APIRouter()
@@ -15,7 +15,7 @@ class CartItem(BaseModel):
     price: float
     quantity: int
     subtotal: float
-    image_url: str = None
+    image_url: Optional[str] = None
 
 class CartResponse(BaseModel):
     items: List[CartItem]
@@ -32,115 +32,131 @@ class AddToCartRequest(BaseModel):
 class UpdateCartItemRequest(BaseModel):
     quantity: int
 
-# Mock cart storage
-carts_db = {}
-
-def get_user_cart(user_id: str):
-    if user_id not in carts_db:
-        carts_db[user_id] = {"items": {}, "total_items": 0, "subtotal": 0}
-    
-    # Calculate totals
-    cart = carts_db[user_id]
-    cart["total_items"] = sum(item["quantity"] for item in cart["items"].values())
-    cart["subtotal"] = sum(item["subtotal"] for item in cart["items"].values())
-    
-    return cart
+def _build_cart_response(db: Session, user_id: str) -> CartResponse:
+    rows = (
+        db.query(CartItemModel)
+        .filter(CartItemModel.user_id == user_id)
+        .order_by(CartItemModel.id.asc())
+        .all()
+    )
+    items = [
+        CartItem(
+            product_id=row.product_id,
+            name=row.name,
+            price=row.price,
+            quantity=row.quantity,
+            subtotal=row.subtotal,
+            image_url=row.image_url,
+        )
+        for row in rows
+    ]
+    total_items = sum(item.quantity for item in items)
+    subtotal = sum(item.subtotal for item in items)
+    tax = subtotal * 0.08
+    shipping = 0.0 if (subtotal == 0 or subtotal >= 50) else 5.99
+    return CartResponse(
+        items=items,
+        total_items=total_items,
+        subtotal=subtotal,
+        tax=tax,
+        shipping=shipping,
+        total=subtotal + tax + shipping,
+    )
 
 @router.get("/", response_model=CartResponse)
-async def get_cart(current_user_id: str = Depends(verify_token)):
-    """Get user's shopping cart"""
-    cart = get_user_cart(current_user_id)
-    return CartResponse(
-        items=list(cart["items"].values()),
-        total_items=cart["total_items"],
-        subtotal=cart["subtotal"],
-        tax=cart["subtotal"] * 0.08,
-        shipping=0 if cart["subtotal"] >= 50 else 5.99,
-        total=cart["subtotal"] * 1.08 + (0 if cart["subtotal"] >= 50 else 5.99)
-    )
+async def get_cart(current_user_id: str = Depends(verify_token), db: Session = Depends(get_db)):
+    """Get user's shopping cart from PostgreSQL"""
+    return _build_cart_response(db, current_user_id)
 
 @router.post("/add", response_model=CartResponse)
-async def add_to_cart(request: AddToCartRequest, current_user_id: str = Depends(verify_token), db: Session = Depends(get_db)):
-    """Add item to cart"""
-    cart = get_user_cart(current_user_id)
-    
-    # Get real product data from database
-    try:
-        product = db.query(Product).filter(Product.id == request.product_id).first()
-        if not product:
-            raise HTTPException(status_code=404, detail="Product not found")
-        
-        product_data = {
-            "id": product.id,
-            "name": product.name,
-            "price": product.price,
-            "image_url": product.image_url
-        }
-    except Exception as e:
-        # Fallback to mock data if product not found
-        product_data = {
-            "id": request.product_id,
-            "name": f"Product {request.product_id}",
-            "price": 29.99,
-            "image_url": None
-        }
-    
-    if request.product_id in cart["items"]:
-        cart["items"][request.product_id]["quantity"] += request.quantity
-        cart["items"][request.product_id]["subtotal"] = cart["items"][request.product_id]["price"] * cart["items"][request.product_id]["quantity"]
-    else:
-        cart["items"][request.product_id] = {
-            "product_id": request.product_id,
-            "name": product_data["name"],
-            "price": product_data["price"],
-            "quantity": request.quantity,
-            "subtotal": product_data["price"] * request.quantity,
-            "image_url": product_data.get("image_url", None)
-        }
-    
-    cart = get_user_cart(current_user_id)
-    return CartResponse(
-        items=list(cart["items"].values()),
-        total_items=cart["total_items"],
-        subtotal=cart["subtotal"],
-        tax=cart["subtotal"] * 0.08,
-        shipping=0 if cart["subtotal"] >= 50 else 5.99,
-        total=cart["subtotal"] * 1.08 + (0 if cart["subtotal"] >= 50 else 5.99)
+async def add_to_cart(
+    request: AddToCartRequest,
+    current_user_id: str = Depends(verify_token),
+    db: Session = Depends(get_db),
+):
+    """Add item to persistent cart"""
+    product_id = str(request.product_id)
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    existing = (
+        db.query(CartItemModel)
+        .filter(
+            CartItemModel.user_id == current_user_id,
+            CartItemModel.product_id == product_id,
+        )
+        .first()
     )
+    if existing:
+        existing.quantity += request.quantity
+        existing.price = product.price
+        existing.name = product.name
+        existing.image_url = product.image_url
+        existing.subtotal = product.price * existing.quantity
+    else:
+        db_item = CartItemModel(
+            user_id=current_user_id,
+            product_id=product_id,
+            name=product.name,
+            price=product.price,
+            quantity=request.quantity,
+            subtotal=product.price * request.quantity,
+            image_url=product.image_url,
+        )
+        db.add(db_item)
+
+    db.commit()
+    return _build_cart_response(db, current_user_id)
 
 @router.delete("/items/{product_id}")
-async def remove_cart_item(product_id: str, current_user_id: str = Depends(verify_token)):
-    """Remove item from cart"""
-    cart = get_user_cart(current_user_id)
-    if product_id in cart["items"]:
-        del cart["items"][product_id]
+async def remove_cart_item(
+    product_id: str,
+    current_user_id: str = Depends(verify_token),
+    db: Session = Depends(get_db),
+):
+    """Remove item from persistent cart"""
+    db.query(CartItemModel).filter(
+        CartItemModel.user_id == current_user_id,
+        CartItemModel.product_id == str(product_id),
+    ).delete()
+    db.commit()
     return {"message": "Item removed"}
 
-@router.put("/items/{product_id}")
-async def update_cart_item(product_id: str, request: UpdateCartItemRequest, current_user_id: str = Depends(verify_token)):
-    """Update cart item quantity"""
-    cart = get_user_cart(current_user_id)
-    if product_id not in cart["items"]:
-        raise HTTPException(status_code=404, detail="Item not found in cart")
-    
-    cart["items"][product_id]["quantity"] = request.quantity
-    cart["items"][product_id]["subtotal"] = cart["items"][product_id]["price"] * request.quantity
-    
-    cart = get_user_cart(current_user_id)
-    return CartResponse(
-        items=list(cart["items"].values()),
-        total_items=cart["total_items"],
-        subtotal=cart["subtotal"],
-        tax=cart["subtotal"] * 0.08,
-        shipping=0 if cart["subtotal"] >= 50 else 5.99,
-        total=cart["subtotal"] * 1.08 + (0 if cart["subtotal"] >= 50 else 5.99)
+@router.put("/items/{product_id}", response_model=CartResponse)
+async def update_cart_item(
+    product_id: str,
+    request: UpdateCartItemRequest,
+    current_user_id: str = Depends(verify_token),
+    db: Session = Depends(get_db),
+):
+    """Update cart item quantity in PostgreSQL"""
+    existing = (
+        db.query(CartItemModel)
+        .filter(
+            CartItemModel.user_id == current_user_id,
+            CartItemModel.product_id == str(product_id),
+        )
+        .first()
     )
+    if not existing:
+        raise HTTPException(status_code=404, detail="Item not found in cart")
+
+    if request.quantity <= 0:
+        db.delete(existing)
+    else:
+        existing.quantity = request.quantity
+        existing.subtotal = existing.price * request.quantity
+
+    db.commit()
+    return _build_cart_response(db, current_user_id)
 
 @router.delete("/")
-async def clear_cart(current_user_id: str = Depends(verify_token)):
-    """Clear user's shopping cart"""
-    cart = get_user_cart(current_user_id)
-    cart["items"] = {}
-    cart["total_items"] = 0
-    cart["subtotal"] = 0
+async def clear_cart(
+    current_user_id: str = Depends(verify_token),
+    db: Session = Depends(get_db),
+):
+    """Clear user's persistent shopping cart"""
+    db.query(CartItemModel).filter(CartItemModel.user_id == current_user_id).delete()
+    db.commit()
     return {"message": "Cart cleared"}
